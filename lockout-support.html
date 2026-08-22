@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1Now — Mid-Rental Lockout Support</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --panel: #ffffff;
+    --border: #e0e4e8;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --ok: #16a34a;
+    --ok-bg: #e9f9ee;
+    --warn: #d97706;
+    --warn-bg: #fef3e2;
+    --err: #dc2626;
+    --err-bg: #fdecec;
+    --info: #2563eb;
+    --info-bg: #eaf1ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  .wrap {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  header {
+    margin-bottom: 20px;
+  }
+  header h1 {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 800px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .panel h2 {
+    margin: 0 0 14px 0;
+    font-size: 16px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 12px 0 4px;
+    color: #333;
+  }
+  label:first-of-type { margin-top: 0; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .toggle-row label { margin: 0; }
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .segmented button {
+    border: none;
+    background: #fff;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .segmented button.active {
+    background: var(--brand);
+    color: #fff;
+  }
+  .booking-card {
+    background: #fafbfc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .booking-card .row {
+    display: flex;
+    justify-content: space-between;
+  }
+  .badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge.yes { background: var(--ok-bg); color: var(--ok); }
+  .badge.no { background: var(--err-bg); color: var(--err); }
+  button.primary {
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px;
+    background: var(--brand);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary:hover { background: var(--brand-dark); }
+  button.secondary {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: #fff;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button.secondary:hover { background: #f2f4f6; }
+  button.reset {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    margin-top: 14px;
+  }
+  .result-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    display: none;
+  }
+  .result-box.show { display: block; }
+  .result-box.ok { background: var(--ok-bg); border: 1px solid #b7e4c7; color: #14532d; }
+  .result-box.warn { background: var(--warn-bg); border: 1px solid #fbd9a5; color: #7c4a03; }
+  .result-box.err { background: var(--err-bg); border: 1px solid #f3b4b4; color: #7f1d1d; }
+  .result-box.info { background: var(--info-bg); border: 1px solid #b6cffb; color: #1e3a8a; }
+  .status-pill {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .status-pill.resolved { background: #16a34a; color: #fff; }
+  .status-pill.flagged { background: #d97706; color: #fff; }
+  .status-pill.escalated { background: #dc2626; color: #fff; }
+  .status-pill.pending { background: #6b7280; color: #fff; }
+  .status-pill.emergency { background: #7c3aed; color: #fff; }
+  .code-display {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    margin: 8px 0;
+    color: var(--brand-dark);
+  }
+  .log {
+    margin-top: 12px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .log-entry {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f2f4;
+    font-size: 13px;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 5px;
+  }
+  .log-dot.neutral { background: #9ca3af; }
+  .log-dot.pass { background: var(--ok); }
+  .log-dot.fail { background: var(--err); }
+  .log-dot.route { background: var(--brand); }
+  .log-empty {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 6px 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>1Now — Mid-Rental Lockout Support</h1>
+    <p>Client Success &amp; Support prototype — renter can't get into a booked car. Mock data only.</p>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: FORM -->
+    <div class="panel">
+      <h2>Intake</h2>
+
+      <label for="renterName">Renter name</label>
+      <input type="text" id="renterName" placeholder="e.g. Alex Morgan">
+
+      <label for="bookingSelect">Select booking (mock data)</label>
+      <select id="bookingSelect"></select>
+      <div class="booking-card" id="bookingCard"></div>
+
+      <label for="enteredCarId">Car ID / plate entered by renter</label>
+      <input type="text" id="enteredCarId" placeholder="e.g. TX-4487">
+      <div class="hint">Try typing the correct plate, or a wrong one, to test both branches.</div>
+
+      <label>Current time of day</label>
+      <div class="toggle-row">
+        <div class="segmented" id="timeToggle">
+          <button type="button" data-val="day" class="active">Daytime</button>
+          <button type="button" data-val="after" >After-hours</button>
+          <button type="button" data-val="system">Use system time</button>
+        </div>
+      </div>
+      <div class="hint" id="timeHint"></div>
+
+      <button class="primary" id="submitBtn">Submit lockout request</button>
+      <button class="reset" id="resetBtn">Reset demo</button>
+    </div>
+
+    <!-- RIGHT: RESULT + LOG -->
+    <div class="panel">
+      <h2>Result</h2>
+      <div id="resultBox" class="result-box"></div>
+      <div id="actionArea"></div>
+
+      <h2 style="margin-top:24px;">Status log</h2>
+      <div class="log" id="logArea">
+        <div class="log-empty">No request submitted yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Mock booking data ----------
+const bookings = [
+  {
+    id: "BK-1001",
+    renter: "Jordan Lee",
+    carId: "TX-4487",
+    remoteUnlock: true,
+    verified: true,
+    carLabel: "2023 Toyota Camry (Silver) — TX-4487"
+  },
+  {
+    id: "BK-1002",
+    renter: "Priya Nair",
+    carId: "CA-9021",
+    remoteUnlock: false,
+    verified: true,
+    carLabel: "2021 Ford Escape (Blue) — CA-9021"
+  },
+  {
+    id: "BK-1003",
+    renter: "Sam Rivera",
+    carId: "FL-7734",
+    remoteUnlock: true,
+    verified: false,
+    carLabel: "2022 Honda Civic (White) — FL-7734"
+  }
+];
+
+const SUPPORT_PHONE = "1-800-555-0199 (24/7 Roadside Emergency Line)";
+
+// ---------- State ----------
+let timeMode = "day"; // 'day' | 'after' | 'system'
+let failCount = 0;
+let currentStatus = null;
+
+// ---------- DOM refs ----------
+const bookingSelect = document.getElementById("bookingSelect");
+const bookingCard = document.getElementById("bookingCard");
+const renterNameInput = document.getElementById("renterName");
+const enteredCarIdInput = document.getElementById("enteredCarId");
+const timeToggle = document.getElementById("timeToggle");
+const timeHint = document.getElementById("timeHint");
+const submitBtn = document.getElementById("submitBtn");
+const resetBtn = document.getElementById("resetBtn");
+const resultBox = document.getElementById("resultBox");
+const actionArea = document.getElementById("actionArea");
+const logArea = document.getElementById("logArea");
+
+// ---------- Populate booking dropdown ----------
+bookings.forEach((b, i) => {
+  const opt = document.createElement("option");
+  opt.value = i;
+  opt.textContent = `${b.id} — ${b.renter}`;
+  bookingSelect.appendChild(opt);
+});
+
+function renderBookingCard() {
+  const b = bookings[bookingSelect.value];
+  bookingCard.innerHTML = `
+    <div class="row"><span>Booking ID</span><strong>${b.id}</strong></div>
+    <div class="row"><span>Renter on file</span><strong>${b.renter}</strong></div>
+    <div class="row"><span>Booked car</span><strong>${b.carLabel}</strong></div>
+    <div class="row"><span>Remote-unlock capable</span><span class="badge ${b.remoteUnlock ? 'yes' : 'no'}">${b.remoteUnlock ? 'Yes' : 'No'}</span></div>
+    <div class="row"><span>ID / insurance verified</span><span class="badge ${b.verified ? 'yes' : 'no'}">${b.verified ? 'Yes' : 'No'}</span></div>
+  `;
+  renterNameInput.value = b.renter;
+}
+renderBookingCard();
+bookingSelect.addEventListener("change", renderBookingCard);
+
+// ---------- Time toggle ----------
+function updateTimeHint() {
+  let isAfterHours;
+  if (timeMode === "system") {
+    const h = new Date().getHours();
+    isAfterHours = (h < 7 || h >= 21);
+    timeHint.textContent = `System time is ${new Date().toLocaleTimeString()} → treated as ${isAfterHours ? "after-hours" : "daytime"}.`;
+  } else {
+    isAfterHours = timeMode === "after";
+    timeHint.textContent = isAfterHours
+      ? "Demo mode: treating request as after-hours (e.g. 11pm–6am)."
+      : "Demo mode: treating request as daytime business hours.";
+  }
+}
+updateTimeHint();
+
+timeToggle.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  [...timeToggle.children].forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  timeMode = btn.dataset.val;
+  updateTimeHint();
+});
+
+function isAfterHoursNow() {
+  if (timeMode === "system") {
+    const h = new Date().getHours();
+    return (h < 7 || h >= 21);
+  }
+  return timeMode === "after";
+}
+
+// ---------- Logging ----------
+function clearLog() {
+  logArea.innerHTML = "";
+}
+function logStep(text, kind = "neutral") {
+  if (logArea.querySelector(".log-empty")) logArea.innerHTML = "";
+  const entry = document.createElement("div");
+  entry.className = "log-entry";
+  entry.innerHTML = `<div class="log-dot ${kind}"></div><div>${text}</div>`;
+  logArea.appendChild(entry);
+  logArea.scrollTop = logArea.scrollHeight;
+}
+
+// ---------- Result rendering ----------
+function showResult(html, type, statusLabel, statusClass) {
+  resultBox.className = `result-box show ${type}`;
+  resultBox.innerHTML = html;
+  if (statusLabel) {
+    const pill = document.createElement("div");
+    pill.className = `status-pill ${statusClass}`;
+    pill.textContent = statusLabel;
+    resultBox.appendChild(pill);
+  }
+}
+
+function clearActionArea() {
+  actionArea.innerHTML = "";
+}
+
+function randomCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+// ---------- Core routing logic ----------
+function handleSubmit() {
+  clearLog();
+  clearActionArea();
+  failCount = 0;
+
+  const b = bookings[bookingSelect.value];
+  const renterName = renterNameInput.value.trim() || "(no name entered)";
+  const enteredCarId = enteredCarIdInput.value.trim();
+  const afterHours = isAfterHoursNow();
+
+  logStep(`Request received from <strong>${renterName}</strong> for booking <strong>${b.id}</strong>.`, "neutral");
+  logStep(`Time of day: ${afterHours ? "After-hours" : "Daytime"}.`, "neutral");
+
+  // Step 1: Car ID match check
+  if (!enteredCarId) {
+    logStep(`Car ID check: no car ID entered.`, "fail");
+    showResult(
+      `<strong>Please enter the car ID / plate you're trying to unlock.</strong><br>Check your booking confirmation email or the 1Now app for the exact plate.`,
+      "warn", "Pending Info", "pending"
+    );
+    logStep(`Routed to: request more info from renter.`, "route");
+    return;
+  }
+
+  const carMatches = enteredCarId.toUpperCase() === b.carId.toUpperCase();
+
+  if (!carMatches) {
+    logStep(`Car ID checked: entered "<strong>${enteredCarId}</strong>" — <strong>mismatch</strong> (booking is for ${b.carId}).`, "fail");
+    showResult(
+      `<strong>That doesn't match the car on your booking.</strong><br>
+       Please double-check your booking confirmation for the correct vehicle.<br><br>
+       <strong>Your booked car:</strong> ${b.carLabel}`,
+      "err", "Wrong Car — No Code Sent", "pending"
+    );
+    logStep(`Routed to: correct-car-info message. No unlock code sent.`, "route");
+    return;
+  }
+  logStep(`Car ID checked: "<strong>${enteredCarId}</strong>" — <strong>matches</strong> booking.`, "pass");
+
+  // Step 2: Verification check
+  if (!b.verified) {
+    logStep(`Verification checked: <strong>incomplete</strong>.`, "fail");
+    showResult(
+      `<strong>Your verification isn't complete yet.</strong><br>
+       This request has been flagged for manual review by support. A team member will reach out shortly.`,
+      "warn", "Flagged for Review", "flagged"
+    );
+    logStep(`Routed to: manual review queue (unlock code blocked).`, "route");
+    return;
+  }
+  logStep(`Verification checked: <strong>passed</strong>.`, "pass");
+
+  // Step 3: Remote unlock capability
+  if (!b.remoteUnlock) {
+    logStep(`Remote-unlock capability checked: <strong>not supported</strong> on this vehicle.`, "fail");
+    if (afterHours) {
+      showResult(
+        `<strong>This car doesn't support remote unlock.</strong><br>
+         No live agent available right now — here's our 24/7 roadside emergency contact:<br>
+         <strong>${SUPPORT_PHONE}</strong>`,
+        "info", "After-Hours Emergency Contact", "emergency"
+      );
+      logStep(`Routed to: after-hours fallback → roadside emergency contact (no live agent needed).`, "route");
+    } else {
+      showResult(
+        `<strong>This car doesn't support remote unlock.</strong><br>
+         Escalating to a live support agent now.`,
+        "err", "Escalated to Human", "escalated"
+      );
+      logStep(`Routed to: live support agent escalation.`, "route");
+    }
+    return;
+  }
+  logStep(`Remote-unlock capability checked: <strong>supported</strong>.`, "pass");
+
+  // Happy path: send code
+  const code = randomCode();
+  logStep(`All checks passed. Generating unlock code.`, "pass");
+  showResult(
+    `<strong>Unlock code sent to ${renterName}'s app:</strong>
+     <div class="code-display">${code}</div>
+     Waiting for renter to confirm entry...`,
+    "ok", "Pending Confirmation", "pending"
+  );
+  logStep(`Routed to: unlock code delivery — code <strong>${code}</strong> sent.`, "route");
+
+  renderPendingActions(afterHours);
+}
+
+function renderPendingActions(afterHours) {
+  clearActionArea();
+
+  const confirmBtn = document.createElement("button");
+  confirmBtn.className = "secondary";
+  confirmBtn.textContent = "Renter confirms entry ✅";
+  confirmBtn.onclick = () => {
+    logStep(`Renter confirmed successful entry.`, "pass");
+    showResult(`<strong>Renter is in the car.</strong> Issue resolved.`, "ok", "Resolved", "resolved");
+    logStep(`Routed to: case closed.`, "route");
+    clearActionArea();
+  };
+
+  const failBtn = document.createElement("button");
+  failBtn.className = "secondary";
+  failBtn.textContent = "Simulate: code didn't work / no response after 5 minutes";
+  failBtn.onclick = () => handleCodeFailure(afterHours);
+
+  actionArea.appendChild(confirmBtn);
+  actionArea.appendChild(failBtn);
+}
+
+function handleCodeFailure(afterHours) {
+  failCount++;
+
+  if (failCount === 1) {
+    logStep(`Unlock code did not work / no response. <strong>Retrying once...</strong>`, "fail");
+    const newCode = randomCode();
+    showResult(
+      `<strong>Retrying...</strong><br>
+       Sending a fresh unlock code.
+       <div class="code-display">${newCode}</div>
+       Waiting for renter to confirm entry...`,
+      "warn", "Retrying", "pending"
+    );
+    logStep(`New unlock code <strong>${newCode}</strong> sent (retry 1 of 1).`, "route");
+    renderPendingActions(afterHours);
+    return;
+  }
+
+  // Second failure
+  logStep(`Retry also failed / no response.`, "fail");
+  if (afterHours) {
+    showResult(
+      `<strong>Still unable to unlock the car.</strong><br>
+       No live agent available right now — here's our 24/7 roadside emergency contact:<br>
+       <strong>${SUPPORT_PHONE}</strong>`,
+      "info", "After-Hours Emergency Contact", "emergency"
+    );
+    logStep(`Routed to: after-hours fallback → roadside emergency contact (no live agent needed).`, "route");
+  } else {
+    showResult(
+      `<strong>Still unable to unlock the car.</strong><br>
+       Escalating to a live human support agent now.`,
+      "err", "Escalated to Human", "escalated"
+    );
+    logStep(`Routed to: live support agent escalation.`, "route");
+  }
+  clearActionArea();
+}
+
+// ---------- Wire up buttons ----------
+submitBtn.addEventListener("click", handleSubmit);
+
+resetBtn.addEventListener("click", () => {
+  clearLog();
+  clearActionArea();
+  resultBox.className = "result-box";
+  resultBox.innerHTML = "";
+  enteredCarIdInput.value = "";
+  failCount = 0;
+  logArea.innerHTML = '<div class="log-empty">No request submitted yet.</div>';
+});
+</script>
+</body>
+</html>
